@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Space Bean Clicker</title>
+<style>
+:root{
+  --bg:#14102b; --panel:#201a45; --line:#3a3170; --text:#f1eeff; --dim:#a79fd6;
+  --bean:#ff5a4f; --visor:#9fe8ff; --gold:#ffd166;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){ --bg:#ece8ff; --panel:#fff; --line:#cfc7f5; --text:#1d1740; --dim:#5d5599; }
+}
+:root[data-theme="light"]{ --bg:#ece8ff; --panel:#fff; --line:#cfc7f5; --text:#1d1740; --dim:#5d5599; }
+:root[data-theme="dark"]{ --bg:#14102b; --panel:#201a45; --line:#3a3170; --text:#f1eeff; --dim:#a79fd6; }
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;user-select:none;-webkit-user-select:none}
+.wrap{max-width:980px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 340px;gap:16px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+.stage{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px;text-align:center;position:relative;overflow:hidden}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:.5px}
+.count{font-size:40px;font-weight:800;color:var(--gold);line-height:1.1}
+.sub{color:var(--dim);font-size:14px;margin-bottom:8px}
+#bean{width:230px;max-width:70%;cursor:pointer;transition:transform .08s;filter:drop-shadow(0 10px 0 rgba(0,0,0,.25));touch-action:manipulation}
+#bean:active{transform:scale(.93) rotate(-3deg)}
+.float{position:absolute;font-weight:800;color:var(--gold);pointer-events:none;animation:up .9s ease-out forwards;font-size:20px}
+@keyframes up{to{transform:translateY(-80px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.float{animation-duration:.01s}}
+.stats{display:flex;justify-content:center;gap:18px;color:var(--dim);font-size:14px;margin-top:8px;flex-wrap:wrap}
+.crew{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:14px;min-height:34px;font-size:22px}
+.shop{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px}
+.shop h2{margin:0 0 10px;font-size:17px}
+.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--text);border:2px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:8px;cursor:pointer;font:inherit}
+.item:hover:not(:disabled){border-color:var(--visor)}
+.item:focus-visible,#bean:focus-visible,.btn:focus-visible{outline:3px solid var(--visor);outline-offset:2px}
+.item:disabled{opacity:.5;cursor:not-allowed}
+.item .ic{font-size:26px}
+.item .nm{font-weight:700}
+.item .ds{font-size:12px;color:var(--dim)}
+.item .ct{margin-left:auto;text-align:right;font-weight:800;color:var(--gold);white-space:nowrap}
+.item .ow{font-size:12px;color:var(--dim);font-weight:400}
+.btn{background:transparent;border:2px solid var(--line);color:var(--dim);border-radius:10px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;margin-top:6px}
+.gold{position:absolute;right:14px;top:14px;font-size:34px;cursor:pointer;animation:wob 1.2s infinite alternate}
+@keyframes wob{to{transform:rotate(14deg) scale(1.1)}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#2a1d00;padding:8px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+.met{position:absolute;font-size:34px;line-height:1;cursor:pointer;z-index:5}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media(min-width:761px){.shop{position:sticky;top:12px;align-self:start}.pg{max-height:calc(100vh - 110px);overflow-y:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="stage" id="stage">
+    <h1>Space Bean Clicker</h1>
+    <div class="sub">Tap the bean to collect tasks done</div>
+    <div class="count"><span id="score">0</span></div>
+    <div class="sub">tasks completed</div>
+    <svg id="bean" viewBox="0 0 200 240" role="button" tabindex="0" aria-label="Click the bean">
+      <rect x="125" y="70" width="55" height="110" rx="26" fill="var(--bean2,#c23a32)"/>
+      <path d="M45 200 V95 a55 60 0 0 1 110 0 V200 a14 14 0 0 1 -14 14 h-20 a12 12 0 0 1 -12 -12 v-10 h-18 v10 a12 12 0 0 1 -12 12 h-20 a14 14 0 0 1 -14 -14z" fill="var(--bean)"/>
+      <rect x="62" y="72" width="88" height="52" rx="26" fill="#2b3a5c"/>
+      <rect x="70" y="78" width="72" height="40" rx="20" fill="var(--visor)"/>
+      <ellipse cx="92" cy="90" rx="14" ry="7" fill="#fff" opacity=".6"/>
+      <g id="hat"></g>
+    </svg>
+    <div class="stats"><span>Per second: <b id="cps">0</b></span><span>Per click: <b id="cpc">1</b></span><span>Cannon power: <b id="cann">0</b></span><span id="fx"></span></div>
+    <div class="crew" id="crew"></div>
+    <button class="btn" id="save">Save (S)</button>
+    <button class="btn" id="pause">Pause meteors (P)</button>
+    <button class="btn" id="reset">Reset game</button>
+    <button class="btn" id="theme">Toggle theme</button>
+    <div class="gold" id="gold" hidden>⭐</div>
+    <div class="gold" id="imp" hidden style="right:auto" title="Impostor! Click to eject">🕵️</div>
+  </main>
+  <aside class="shop"><div id="tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div class="pg" id="pg-up" hidden><h2>Power-ups</h2><div id="upc" style="font-size:13px;color:var(--dim);margin-bottom:6px"></div><div id="ups"></div></div><div class="pg" id="pg-gear"><h2>Crew and gear</h2><div id="ctl" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div><div id="items"></div></div><div class="pg" id="pg-cos" hidden><h2>Customize your bean</h2><div id="cos"></div></div><div class="pg" id="pg-stats" hidden><h2>Stats</h2><div id="stats"></div></div><div class="pg" id="pg-ach" hidden><h2>Achievements</h2><div id="ach" style="font-size:13px;color:var(--dim)"></div></div></aside>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+const ITEMS=[
+ {id:"click",ic:"👆",nm:"Better gloves",ds:"+1 per click",base:15,type:"click",v:1},
+ {id:"crew",ic:"🧑‍🚀",nm:"Crewmate",ds:"Does 1 task/sec",base:50,type:"cps",v:1},
+ {id:"wire",ic:"🔌",nm:"Wire fixer",ds:"+5 tasks/sec",base:300,type:"cps",v:5},
+ {id:"scan",ic:"🩻",nm:"Medbay scanner",ds:"+25 tasks/sec",base:2000,type:"cps",v:25},
+ {id:"reactor",ic:"⚛️",nm:"Reactor",ds:"+120 tasks/sec",base:12000,type:"cps",v:120},
+ {id:"engine",ic:"🚀",nm:"Mega engine",ds:"+700 tasks/sec",base:80000,type:"cps",v:700},
+ {id:"mega",ic:"🧤",nm:"Power gauntlet",ds:"+10 per click",base:500,type:"click",v:10},
+ {id:"quantum",ic:"⚡",nm:"Quantum finger",ds:"+100 per click",base:25000,type:"click",v:100},
+ {id:"drone",ic:"🛸",nm:"Task drone",ds:"+3,500 tasks/sec",base:500000,type:"cps",v:3500},
+ {id:"portal",ic:"🌀",nm:"Wormhole",ds:"+20K tasks/sec",base:3000000,type:"cps",v:20000},
+ {id:"cannon",ic:"🔫",nm:"Meteor cannon",ds:"Blasts 1 meteor / 1.5s",base:400,type:"cannon",v:1},
+ {id:"laser",ic:"🛡️",nm:"Laser turret",ds:"Blasts 5 meteors / 1.5s",base:15000,type:"cannon",v:5},
+ {id:"railgun",ic:"🛰️",nm:"Orbital railgun",ds:"Blasts 40 meteors / 1.5s",base:200000000,type:"cannon",v:40},
+ {id:"station",ic:"🏢",nm:"Space station",ds:"+120K tasks/sec",base:25000000,type:"cps",v:120000},
+ {id:"moon",ic:"🌙",nm:"Moon base",ds:"+900K tasks/sec",base:200000000,type:"cps",v:900000},
+ {id:"planet",ic:"🪐",nm:"Planet factory",ds:"+7M tasks/sec",base:1800000000,type:"cps",v:7000000},
+ {id:"forge",ic:"🌟",nm:"Star forge",ds:"+60M tasks/sec",base:15000000000,type:"cps",v:60000000},
+ {id:"harvester",ic:"🔆",nm:"Solar harvester",ds:"+500M tasks/sec",base:150000000000,type:"cps",v:500000000},
+ {id:"blackhole",ic:"🕳️",nm:"Black hole drive",ds:"+4B tasks/sec",base:2000000000000,type:"cps",v:4000000000},
+ {id:"galaxy",ic:"🌌",nm:"Galaxy cluster",ds:"+40B tasks/sec",base:30000000000000,type:"cps",v:40000000000},
+ {id:"timem",ic:"⏳",nm:"Time machine",ds:"+500B tasks/sec",base:500000000000000,type:"cps",v:500000000000},
+ {id:"printer",ic:"🖨️",nm:"Universe printer",ds:"+7T tasks/sec",base:8000000000000000,type:"cps",v:7000000000000},
+ {id:"editor",ic:"✏️",nm:"Reality editor",ds:"+100T tasks/sec",base:150000000000000000,type:"cps",v:100000000000000},
+ {id:"gate",ic:"🚪",nm:"Multiverse gate",ds:"+20Qa tasks/sec",base:3e19,type:"cps",v:2e16},
+ {id:"infbean",ic:"🧘",nm:"Infinity bean",ds:"+10Qi tasks/sec",base:1e22,type:"cps",v:1e19}
+];
+const KEY="spaceBeanClicker1";
+let S={score:0,owned:{},up:{},ach:{},imp:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+ITEMS.forEach(i=>{if(!S.owned[i.id])S.owned[i.id]=0;});
+if(!S.up)S.up={};if(!S.ach)S.ach={};if(!S.imp)S.imp=0;if(!S.met)S.met=0;if(!S.cos)S.cos={owned:{},eq:{}};
+const $=id=>document.getElementById(id);
+const cost=i=>Math.ceil(i.base*Math.pow(1.15,S.owned[i.id])*pk('disc'));
+const pk=f=>UPS.reduce((a,u)=>S.up[u.id]&&u[f]?a*u[f]:a,1);
+const im=id=>UPS.reduce((a,u)=>S.up[u.id]&&u.im&&u.im[id]?a*u.im[id]:a,1);
+const mult=()=>pk('mult')*(Date.now()<FR?7:1);
+const cpc=()=>(1+ITEMS.filter(i=>i.type==="click").reduce((a,i)=>a+i.v*S.owned[i.id],0))*mult()*pk('cmult')*(Date.now()<CF?10:1);
+const cps=()=>ITEMS.filter(i=>i.type==="cps").reduce((a,i)=>a+i.v*S.owned[i.id]*im(i.id),0)*mult();
+const SUF=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc","Ud","Dd","Td"];
+const fmt=n=>{if(!isFinite(n))return "∞";if(n<1e4)return Math.floor(n).toLocaleString();const e=Math.min(Math.floor(Math.log10(n)/3),SUF.length-1);return (n/Math.pow(1000,e)).toFixed(2)+SUF[e];};
+const HATS=[[10,'<rect x="68" y="30" width="76" height="12" rx="6" fill="#ffd166"/><rect x="82" y="8" width="48" height="26" rx="10" fill="#ffd166"/>'],[3,'<circle cx="100" cy="30" r="12" fill="#6cf06c"/><rect x="98" y="38" width="4" height="12" fill="#2a7a2a"/>']];
+function build(){
+  const box=$("items");box.innerHTML="";
+  ITEMS.slice().sort((x,y)=>x.base-y.base).forEach(i=>{
+    const b=document.createElement("button");b.className="item";b.id="it-"+i.id;
+    b.innerHTML='<span class="ic">'+i.ic+'</span><span><div class="nm">'+i.nm+'</div><div class="ds">'+i.ds+'</div></span><span class="ct"><span class="c"></span><div class="ow"></div></span>';
+    b.onclick=()=>buy(i);box.appendChild(b);
+  });
+}
+function render(){renderUps();checkAch();if(TAB==='stats')renderStats();$("cann").textContent=shots();const nowT=Date.now();$("fx").textContent=(nowT<FR?"🔥 Frenzy x7 "+Math.ceil((FR-nowT)/1000)+"s ":"")+(nowT<CF?"👆 Click frenzy x10 "+Math.ceil((CF-nowT)/1000)+"s":"");
+  $("score").textContent=fmt(S.score);$("cps").textContent=fmt(cps());$("cpc").textContent=fmt(cpc());
+  ITEMS.forEach(i=>{const b=$("it-"+i.id),p=plan(i);
+    b.querySelector(".c").textContent=(MODE==='sell'?'+':'')+fmt(p.n?p.total:(MODE==='sell'?0:cost(i)))+(p.n>1?' (x'+p.n+')':'');
+    b.querySelector(".ow").textContent="owned "+S.owned[i.id];
+    b.disabled=!p.n;
+    if(!S.seen)S.seen={};if(S.owned[i.id]>0||S.score>=i.base*.4)S.seen[i.id]=1;b.style.display=S.seen[i.id]?"flex":"none";});
+  const n=ITEMS.filter(i=>i.type==="cps").reduce((a,i)=>a+S.owned[i.id],0);
+  $("crew").textContent="🧑‍🚀".repeat(Math.min(n,40))+(n>40?" +"+(n-40):"");
+  let hat="";HATS.forEach(h=>{if(S.owned.click>=h[0]||(h[0]===3&&S.owned.click>=3))hat=h[1];});
+  if(S.owned.click>=10)hat=HATS[0][1];else if(S.owned.click>=3)hat=HATS[1][1];else hat="";
+  $("hat").innerHTML=(S.cos.eq.hat&&COSMAP[S.cos.eq.hat])?COSMAP[S.cos.eq.hat].svg:hat;applyLook();
+  document.querySelectorAll(".cbuy").forEach(b=>b.disabled=S.score<+b.dataset.cost);
+}
+const UPS=[
+ {id:"u1",ic:"🥤",nm:"Energy drink",ds:"x2 all tasks",cost:200,mult:2},
+ {id:"radar",ic:"📡",nm:"Meteor radar",ds:"Unlocks meteors to click for loot",cost:500,mult:1},
+ {id:"u2",ic:"🎧",nm:"Lofi headphones",ds:"x2 all tasks",cost:3000,mult:2},
+ {id:"u3",ic:"🛰️",nm:"Satellite uplink",ds:"x3 all tasks",cost:60000,mult:3},
+ {id:"u4",ic:"👑",nm:"Captain's hat",ds:"x5 all tasks",cost:2000000,mult:5}
+].concat(U2()).sort((a,b)=>a.cost-b.cost);
+function U2(){return [
+ {id:'p1',ic:'📝',nm:'Sticky notes',ds:'x2 per click',cost:400,cmult:2},
+ {id:'p2',ic:'🍪',nm:'Space snacks',ds:'x1.5 all tasks',cost:800,mult:1.5},
+ {id:'p3',ic:'👕',nm:'Crew uniforms',ds:'Crewmates x2',cost:1000,im:{crew:2}},
+ {id:'p4',ic:'🍀',nm:'Lucky charm',ds:'Star bonuses x2',cost:1500,star:2},
+ {id:'p5',ic:'🔧',nm:'Cheaper wrenches',ds:'Gear costs 10% less',cost:2000,disc:.9},
+ {id:'p6',ic:'🧵',nm:'Wire tape',ds:'Wire fixers x2',cost:3500,im:{wire:2}},
+ {id:'p7',ic:'🧊',nm:'Slow-mo dust',ds:'Meteors fall 30% slower',cost:5000,slow:.7},
+ {id:'p8',ic:'🔭',nm:'Binoculars',ds:'Stars last 1.5x longer',cost:6000,life:1.5},
+ {id:'p9',ic:'🪣',nm:'Scrap bucket',ds:'Meteor loot x2',cost:8000,mrew:2},
+ {id:'p10',ic:'💣',nm:'Gunpowder',ds:'Cannon power x2',cost:10000,cfast:2},
+ {id:'p11',ic:'🩺',nm:'Scanner calibration',ds:'Medbay scanners x2',cost:15000,im:{scan:2}},
+ {id:'p12',ic:'✌️',nm:'Double tap',ds:'x2 per click',cost:20000,cmult:2},
+ {id:'p13',ic:'☕',nm:'Coffee machine',ds:'x1.5 all tasks',cost:25000,mult:1.5},
+ {id:'p14',ic:'🪤',nm:'Impostor trap',ds:'Impostor loot x3',cost:30000,imp:3},
+ {id:'p15',ic:'🔋',nm:'Frenzy battery',ds:'Frenzies last 2x longer',cost:40000,fdur:2},
+ {id:'p16',ic:'❄️',nm:'Reactor coolant',ds:'Reactors x2',cost:90000,im:{reactor:2}},
+ {id:'p17',ic:'☘️',nm:'Lucky clover',ds:'Star bonuses x2',cost:150000,star:2},
+ {id:'p18',ic:'🤝',nm:'Negotiation',ds:'Gear costs 10% less',cost:200000,disc:.9},
+ {id:'p19',ic:'🍨',nm:'Ice cream',ds:'x1.5 all tasks',cost:250000,mult:1.5},
+ {id:'p20',ic:'🔥',nm:'Turbo engines',ds:'Mega engines x2',cost:400000,im:{engine:2}},
+ {id:'p21',ic:'🖱️',nm:'Magic mouse',ds:'x3 per click',cost:600000,cmult:3},
+ {id:'p22',ic:'🥅',nm:'Meteor net',ds:'Meteor loot x2',cost:800000,mrew:2},
+ {id:'p23',ic:'🎯',nm:'Rapid fire',ds:'Cannon power x2',cost:1000000,cfast:2},
+ {id:'p24',ic:'🔮',nm:'Crystal ball',ds:'Stars last 1.5x longer',cost:1200000,life:1.5},
+ {id:'p25',ic:'🔩',nm:'Drone firmware',ds:'Task drones x2',cost:2500000,im:{drone:2}},
+ {id:'p26',ic:'🐌',nm:'Slow-mo field',ds:'Meteors fall 30% slower',cost:3000000,slow:.7},
+ {id:'p27',ic:'🧀',nm:'Quantum cheese',ds:'x2 all tasks',cost:5000000,mult:2},
+ {id:'p28',ic:'🧲',nm:'Wormhole stabilizer',ds:'Wormholes x2',cost:8000000,im:{portal:2}},
+ {id:'p29',ic:'🌟',nm:'Gold star polish',ds:'Star bonuses x3',cost:12000000,star:3},
+ {id:'p30',ic:'🏷️',nm:'Bulk discount',ds:'Gear costs 10% less',cost:15000000,disc:.9},
+ {id:'p31',ic:'🤜',nm:'Giant gauntlet',ds:'x3 per click',cost:25000000,cmult:3},
+ {id:'p32',ic:'🔌',nm:'Frenzy generator',ds:'Frenzies last 1.5x longer',cost:30000000,fdur:1.5},
+ {id:'p33',ic:'🌠',nm:'Cosmic coffee',ds:'x2 all tasks',cost:50000000,mult:2},
+ {id:'p34',ic:'🫂',nm:'Crew bonding',ds:'Crewmates x3',cost:80000000,im:{crew:3}},
+ {id:'p35',ic:'🕸️',nm:'Overclocked wires',ds:'Wire fixers x3',cost:100000000,im:{wire:3}},
+ {id:'p36',ic:'🔴',nm:'Plasma cannons',ds:'Cannon power x2',cost:150000000,cfast:2},
+ {id:'p37',ic:'🧲',nm:'Meteor magnet',ds:'Meteor loot x3',cost:200000000,mrew:3},
+ {id:'p38',ic:'🌌',nm:'Hyperdrive',ds:'x3 all tasks',cost:400000000,mult:3},
+ {id:'p39',ic:'🤖',nm:'Scanner AI',ds:'Medbay scanners x3',cost:600000000,im:{scan:3}},
+ {id:'p40',ic:'💫',nm:'Star magnet',ds:'Star bonuses x3',cost:800000000,star:3},
+ {id:'p41',ic:'☢️',nm:'Reactor overdrive',ds:'Reactors x3',cost:1500000000,im:{reactor:3}},
+ {id:'p42',ic:'🕳️',nm:'Click singularity',ds:'x5 per click',cost:3000000000,cmult:5},
+ {id:'p43',ic:'☀️',nm:'Dyson sphere',ds:'x5 all tasks',cost:8000000000,mult:5},
+ {id:'p44',ic:'🏗️',nm:'Engine of creation',ds:'Engines and drones x3',cost:20000000000,im:{engine:3,drone:3}},
+ {id:'p45',ic:'👾',nm:'Impostor king',ds:'Impostor loot x5, meteor loot x2',cost:60000000000,imp:5,mrew:2}
+];}
+function buildUps(){
+  const box=$("ups");box.innerHTML="";
+  UPS.forEach(u=>{const b=document.createElement("button");b.className="item";b.id="up-"+u.id;
+    b.innerHTML='<span class="ic">'+u.ic+'</span><span><div class="nm">'+u.nm+'</div><div class="ds">'+u.ds+'</div></span><span class="ct">'+fmt(u.cost)+'</span>';
+    b.onclick=()=>{if(!S.up[u.id]&&S.score>=u.cost){S.score-=u.cost;S.up[u.id]=1;toast(u.nm+" bought!");render();save();}};
+    box.appendChild(b);});
+}
+function renderUps(){let shown=0,own=0;UPS.forEach(u=>{const b=$("up-"+u.id);if(!b)return;if(S.up[u.id]){own++;b.style.display="none";return;}
+  const show=shown<8;if(show)shown++;b.style.display=show?"flex":"none";b.disabled=S.score<u.cost;});
+  const el=$("upc");if(el)el.textContent="Owned "+own+"/"+UPS.length+(own<UPS.length?" — showing the next "+shown:"");}
+const ACH=[
+ ["First crewmate",()=>S.owned.crew>=1],
+ ["10 crewmates",()=>S.owned.crew>=10],
+ ["10 pairs of gloves",()=>S.owned.click>=10],
+ ["10K tasks banked",()=>S.score>=1e4],
+ ["1M tasks banked",()=>S.score>=1e6],
+ ["Every power-up",()=>UPS.every(u=>S.up[u.id])],
+ ["Ejected an impostor",()=>S.imp>=1],
+ ["Blasted 25 meteors",()=>S.met>=25],
+ ["Meteor radar online",()=>!!S.up.radar],
+ ["Fashionista (own 3 cosmetics)",()=>Object.keys(S.cos.owned).length>=3],
+ ["Meteor shield (5+ cannon power)",()=>shots()>=5],
+ ["Star chain x3",()=>(S.best||0)>=3],
+ ["Star chain x6",()=>(S.best||0)>=6],
+ ["Star chain complete!",()=>(S.done||0)>=1],
+ ["Star collector (10 stars)",()=>(S.stars||0)>=10],
+ ["Star hoarder (50 stars)",()=>(S.stars||0)>=50],
+ ["Frenzy fan (3 frenzies)",()=>(S.fr||0)>=3],
+ ["100 clicks",()=>(S.clicks||0)>=100],
+ ["1,000 clicks",()=>(S.clicks||0)>=1000],
+ ["Fleet of 25 crewmates",()=>S.owned.crew>=25],
+ ["100K tasks banked",()=>S.score>=1e5],
+ ["Blasted 100 meteors",()=>S.met>=100],
+ ["Dressed to impress (hat+color+visor)",()=>!!(S.cos.eq.hat&&S.cos.eq.color&&S.cos.eq.visor)],
+ ["Power-up collector (10)",()=>Object.keys(S.up).filter(k=>S.up[k]).length>=10],
+ ["Power-up master (25)",()=>Object.keys(S.up).filter(k=>S.up[k]).length>=25]
+];
+function checkAch(){
+  ACH.forEach((a,k)=>{if(!S.ach[k]&&a[1]()){S.ach[k]=1;toast("Achievement: "+a[0]);}});
+  const got=ACH.filter((a,k)=>S.ach[k]).length;
+  $("ach").innerHTML="<b>"+got+"/"+ACH.length+" unlocked</b>"+ACH.map((a,k)=>"<div>"+(S.ach[k]?"🏆 ":"🔒 ")+a[0]+"</div>").join("");
+}
+const COS=[
+ {id:'c_red',kind:'color',nm:'Classic red',ic:'🔴',cost:0,val:['#ff5a4f','#c23a32']},
+ {id:'c_blue',kind:'color',nm:'Blue',ic:'🔵',cost:150,val:['#4a7dff','#2f4fb5']},
+ {id:'c_green',kind:'color',nm:'Green',ic:'🟢',cost:150,val:['#3fd16a','#25934a']},
+ {id:'c_purple',kind:'color',nm:'Purple',ic:'🟣',cost:300,val:['#a35cff','#6d36b8']},
+ {id:'c_orange',kind:'color',nm:'Orange',ic:'🟠',cost:300,val:['#ff9a3c','#c46a14']},
+ {id:'c_pink',kind:'color',nm:'Pink',ic:'🩷',cost:500,val:['#ff7ac8','#c24b94']},
+ {id:'c_black',kind:'color',nm:'Stealth black',ic:'⚫',cost:1000,val:['#3b3b4a','#23232d']},
+ {id:'v_cyan',kind:'visor',nm:'Cyan visor',ic:'💠',cost:0,val:['#9fe8ff']},
+ {id:'v_pink',kind:'visor',nm:'Pink visor',ic:'💗',cost:200,val:['#ff9fd8']},
+ {id:'v_lime',kind:'visor',nm:'Lime visor',ic:'🍋',cost:400,val:['#c8ff7a']},
+ {id:'v_gold',kind:'visor',nm:'Gold visor',ic:'✨',cost:600,val:['#ffd166']},
+ {id:'h_party',kind:'hat',nm:'Party hat',ic:'🎉',cost:500,svg:'<polygon points="100,0 76,42 124,42" fill="#ff6bd6"/><circle cx="100" cy="4" r="5" fill="#ffd166"/>'},
+ {id:'h_cowboy',kind:'hat',nm:'Cowboy hat',ic:'🤠',cost:1200,svg:'<ellipse cx="100" cy="40" rx="60" ry="10" fill="#8a5a2b"/><path d="M72 40 q0 -34 28 -34 q28 0 28 34z" fill="#a8702f"/>'},
+ {id:'h_halo',kind:'hat',nm:'Halo',ic:'😇',cost:1500,svg:'<ellipse cx="100" cy="20" rx="34" ry="8" fill="none" stroke="#ffe27a" stroke-width="6"/>'},
+ {id:'h_crown',kind:'hat',nm:'Royal crown',ic:'👑',cost:2000,svg:'<path d="M68 42 L74 12 L90 30 L100 8 L110 30 L126 12 L132 42z" fill="#ffd166"/>'}
+];
+const COSMAP={};COS.forEach(c=>COSMAP[c.id]=c);
+const DEF={color:'c_red',visor:'v_cyan'};
+const eqOf=k=>S.cos.eq[k]||DEF[k];
+function applyLook(){const b=$('bean'),c=COSMAP[eqOf('color')],v=COSMAP[eqOf('visor')];
+  b.style.setProperty('--bean',c.val[0]);b.style.setProperty('--bean2',c.val[1]);b.style.setProperty('--visor',v.val[0]);}
+function renderCos(){
+  const box=$('cos');box.innerHTML='';
+  [['color','Colors'],['visor','Visors'],['hat','Hats']].forEach(([k,t])=>{
+    const h=document.createElement('div');h.textContent=t;h.style.cssText='font-weight:700;margin:8px 0 4px;font-size:13px;color:var(--dim)';box.appendChild(h);
+    COS.filter(c=>c.kind===k).forEach(c=>{
+      const own=c.cost===0||S.cos.owned[c.id];
+      const on=k==='hat'?S.cos.eq.hat===c.id:eqOf(k)===c.id;
+      const r=document.createElement('div');r.className='item';r.style.cursor='default';r.style.flexWrap='wrap';
+      r.innerHTML='<span class="ic">'+c.ic+'</span><span><div class="nm">'+c.nm+'</div></span><span class="ct"></span>';
+      const ct=r.querySelector('.ct');
+      const mk=(txt,fn,cls,cost)=>{const b=document.createElement('button');b.className='btn '+(cls||'');b.textContent=txt;b.style.margin='0 0 0 4px';if(cost!==undefined)b.dataset.cost=cost;b.onclick=fn;ct.appendChild(b);return b;};
+      if(!own){mk('Buy '+fmt(c.cost),()=>{if(S.score>=c.cost){S.score-=c.cost;S.cos.owned[c.id]=1;save();renderCos();render();}},'cbuy',c.cost);}
+      else{
+        const e=mk(on?(k==='hat'?'Remove':'Equipped'):'Equip',()=>{if(on&&k==='hat')delete S.cos.eq.hat;else S.cos.eq[k]=c.id;save();renderCos();render();});
+        if(on&&k!=='hat')e.disabled=true;
+        if(c.cost>0)mk('Sell '+fmt(Math.floor(c.cost/2)),()=>{S.score+=Math.floor(c.cost/2);delete S.cos.owned[c.id];if(S.cos.eq[k]===c.id)delete S.cos.eq[k];toast(c.nm+' sold');save();renderCos();render();});
+      }
+      box.appendChild(r);
+    });
+  });
+}
+let MODE='buy',QTY=1;
+function plan(i){
+  const o=S.owned[i.id];let n=0,t=0;
+  if(MODE==='sell'){const lim=QTY==='max'?o:Math.min(QTY,o);for(;n<lim;n++)t+=Math.floor(Math.ceil(i.base*Math.pow(1.15,o-1-n))/2);return {n,total:t};}
+  const lim=QTY==='max'?10000:QTY;let s=S.score;
+  while(n<lim){const c=Math.ceil(i.base*Math.pow(1.15,o+n)*pk('disc'));if(s<c)break;s-=c;t+=c;n++;}
+  return {n,total:t};
+}
+function buy(i){
+  const p=plan(i);if(!p.n)return;
+  if(MODE==='sell'){S.score+=p.total;S.owned[i.id]-=p.n;}else{S.score-=p.total;S.owned[i.id]+=p.n;}
+  render();save();
+}
+function buildCtl(){
+  const box=$('ctl');box.innerHTML='';
+  [['m','buy','Buy'],['m','sell','Sell'],['q',1,'x1'],['q',10,'x10'],['q',100,'x100'],['q','max','Max']].forEach(([t,v,l])=>{
+    const b=document.createElement('button');b.className='btn';b.textContent=l;b.style.margin='0';
+    const on=t==='m'?MODE===v:QTY===v;b.style.borderColor=on?'var(--visor)':'';b.style.color=on?'var(--text)':'';
+    b.onclick=()=>{if(t==='m')MODE=v;else QTY=v;buildCtl();render();};box.appendChild(b);
+  });
+}
+function pop(txt,x,y){
+  const st=$("stage"),r=st.getBoundingClientRect();
+  const f=document.createElement("div");f.className="float";f.textContent=txt;
+  f.style.left=(x-r.left)+"px";f.style.top=(y-r.top-20)+"px";st.appendChild(f);
+  setTimeout(()=>f.remove(),900);
+}
+function click(e){
+  const cc=cpc();S.tc=(S.tc||0)+cc;S.clicks=(S.clicks||0)+1;S.score+=cc;
+  const r=$("bean").getBoundingClientRect();
+  const x=e&&e.clientX?e.clientX:r.left+r.width/2,y=e&&e.clientY?e.clientY:r.top+r.height/2;
+  pop("+"+fmt(cpc()),x,y);render();
+}
+$("bean").addEventListener("click",click);
+$("bean").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();click();}});
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");setTimeout(()=>el.classList.remove("on"),2000);}
+let last=performance.now();
+setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;const g=cps()*d;S.score+=g;S.ta=(S.ta||0)+g;S.time=(S.time||0)+d;render();},100);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+setInterval(save,5000);
+// golden star bonus
+let goldT,chain=0,FR=0,CF=0;
+function spawnGold(life,onMiss){
+  const g=$("gold");g.hidden=false;g.style.top=(10+Math.random()*50)+"%";g.style.right=(5+Math.random()*70)+"%";
+  clearTimeout(goldT);goldT=setTimeout(()=>{if(!g.hidden){g.hidden=true;if(onMiss)onMiss();}},(life||7000)*pk('life'));
+}
+const starBase=()=>Math.max(50,Math.floor((cps()*30+cpc()*20)*pk('star')));
+function chainStep(){
+  chain++;if(chain>1)S.stars=(S.stars||0)+1;if(chain>(S.best||0))S.best=chain;const b=Math.floor(starBase()*(1+chain*.6));S.score+=b;toast("⭐ Star chain x"+chain+"! +"+fmt(b));render();
+  if(chain>=10){const f=starBase()*15;S.score+=f;S.done=(S.done||0)+1;toast("Chain complete! +"+fmt(f));chain=0;$("gold").hidden=true;return;}
+  setTimeout(()=>spawnGold(Math.max(550,2400-chain*220),()=>{toast("Chain broken at x"+chain);chain=0;}),350);
+}
+$("gold").onclick=()=>{
+  $("gold").hidden=true;clearTimeout(goldT);
+  if(chain>0){chainStep();return;}
+  S.stars=(S.stars||0)+1;
+  const r=Math.random();
+  if(r<.3){const b=Math.floor(starBase()*(.5+Math.random()*1.5));S.score+=b;toast("Lucky star! +"+fmt(b));}
+  else if(r<.55){chainStep();}
+  else if(r<.75){S.fr=(S.fr||0)+1;const fd=20000*pk('fdur');FR=Date.now()+fd;toast("Production frenzy! x7 for "+Math.round(fd/1000)+"s");}
+  else if(r<.9){S.fr=(S.fr||0)+1;const fd2=15000*pk('fdur');CF=Date.now()+fd2;toast("Click frenzy! x10 per click for "+Math.round(fd2/1000)+"s");}
+  else if(S.up.radar){toast("Meteor shower!");for(let k=0;k<8;k++)setTimeout(spawnMet,k*500);}
+  else{const b=starBase()*2;S.score+=b;toast("Super lucky! +"+fmt(b));}
+  render();
+};
+setInterval(()=>{if(!chain&&Math.random()<.6)spawnGold();},20000);
+$("reset").onclick=()=>{if(confirm("Reset all progress?")){S={score:0,owned:{},up:{},ach:{},imp:0,met:0,cos:{owned:{},eq:{}}};ITEMS.forEach(i=>S.owned[i.id]=0);save();renderCos();render();}};
+$("theme").onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":!matchMedia("(prefers-color-scheme: light)").matches;r.dataset.theme=dark?"light":"dark";};
+let impT;
+function spawnImp(){const g=$("imp");g.hidden=false;g.style.top=(10+Math.random()*50)+"%";g.style.left=(5+Math.random()*70)+"%";toast("Impostor spotted! Click it fast");
+  clearTimeout(impT);impT=setTimeout(()=>{if(!g.hidden){g.hidden=true;const l=Math.floor(S.score*.05);S.score-=l;toast("Impostor sabotaged! -"+fmt(l));render();}},5000);}
+$("imp").onclick=()=>{$("imp").hidden=true;clearTimeout(impT);S.imp++;const b=Math.max(100,Math.floor(cps()*60*pk('imp')));S.score+=b;toast("Impostor ejected! +"+fmt(b));render();};
+setInterval(()=>{if(Math.random()<.4)spawnImp();},45000);
+const shots=()=>Math.floor(ITEMS.filter(i=>i.type==="cannon").reduce((a,i)=>a+i.v*S.owned[i.id],0)*pk('cfast'));
+let mets=[],paused=false;
+function togglePause(){paused=!paused;$("pause").textContent=paused?"Resume meteors (P)":"Pause meteors (P)";toast(paused?"Meteors paused":"Meteors resumed");}
+document.addEventListener("keydown",e=>{if((e.key==="p"||e.key==="P")&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)togglePause();});
+$("pause").onclick=togglePause;
+function doSave(){save();toast("Game saved");}
+$("save").onclick=doSave;
+document.addEventListener("keydown",e=>{if((e.key==="s"||e.key==="S")&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doSave();});
+const metReward=()=>Math.max(25,Math.floor((cps()*15+cpc()*10)*pk('mrew')));
+function spawnMet(){
+  if(!S.up.radar)return;
+  const st=$("stage"),m=document.createElement("div");m.className="met";m.textContent="☄️";
+  const o={el:m,x:6+Math.random()*Math.max(40,st.clientWidth-60),y:-40,v:(35+Math.random()*30)*pk('slow')};
+  m.style.left=o.x+"px";m.style.top=o.y+"px";
+  m.onclick=e=>{e.stopPropagation();kill(o,1,e.clientX,e.clientY);};
+  st.appendChild(m);mets.push(o);
+}
+function kill(o,f,x,y){
+  const i=mets.indexOf(o);if(i<0)return;
+  if(x===undefined){const rc=o.el.getBoundingClientRect();x=rc.left+10;y=rc.top+10;}
+  mets.splice(i,1);o.el.remove();
+  const r=Math.floor(metReward()*f);S.score+=r;S.met++;
+  pop("💥+"+fmt(r),x,y);render();
+}
+setInterval(()=>{
+  const st=$("stage");
+  if(paused)return;
+  mets.slice().forEach(o=>{
+    o.y+=o.v*.05;o.el.style.top=o.y+"px";
+    if(o.y>st.clientHeight-50){
+      mets.splice(mets.indexOf(o),1);o.el.remove();
+      const l=Math.floor(S.score*.03);S.score-=l;toast("Meteor hit the ship! -"+fmt(l));render();
+    }
+  });
+},50);
+setInterval(()=>{
+  if(paused)return;const n=shots();if(!n||!mets.length)return;
+  mets.slice().sort((a,b)=>b.y-a.y).slice(0,n).forEach(o=>kill(o,.5));
+},1500);
+setInterval(()=>{if(!paused&&Math.random()<.8)spawnMet();},4500);
+setTimeout(spawnMet,2500);
+let TAB='gear';
+function showTab(){['up','gear','cos','stats','ach'].forEach(id=>$('pg-'+id).hidden=id!==TAB);}
+function buildTabs(){
+  const box=$('tabs');box.innerHTML='';
+  [['gear','🛒 Gear'],['up','⚡ Power-ups'],['cos','🎨 Customize'],['stats','📊 Stats'],['ach','🏆 Awards']].forEach(([id,l])=>{
+    const b=document.createElement('button');b.className='btn';b.textContent=l;b.style.margin='0';
+    b.style.borderColor=TAB===id?'var(--visor)':'';b.style.color=TAB===id?'var(--text)':'';
+    b.onclick=()=>{TAB=id;buildTabs();};box.appendChild(b);
+  });
+  showTab();
+}
+function fmtTime(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+'h ':'')+m+'m '+(s%60)+'s';}
+function renderStats(){
+  const gear=ITEMS.reduce((a,i)=>a+S.owned[i.id],0);
+  const rows=[
+    ['Tasks now',fmt(S.score)],['Per second',fmt(cps())],['Per click',fmt(cpc())],['Total multiplier','x'+mult().toFixed(2)],
+    ['Earned from clicks',fmt(S.tc||0)],['Earned from crew',fmt(S.ta||0)],['Clicks',fmt(S.clicks||0)],
+    ['Crew and gear owned',fmt(gear)],['Cannon power',fmt(shots())],
+    ['Meteors blasted',fmt(S.met||0)],['Impostors ejected',fmt(S.imp||0)],
+    ['Stars clicked',fmt(S.stars||0)],['Best star chain','x'+(S.best||0)],['Chains completed',fmt(S.done||0)],['Frenzies triggered',fmt(S.fr||0)],
+    ['Power-ups owned',Object.keys(S.up).filter(k=>S.up[k]).length+'/'+UPS.length],
+    ['Achievements',ACH.filter((a,k)=>S.ach[k]).length+'/'+ACH.length],
+    ['Cosmetics owned',Object.keys(S.cos.owned).length],['Play time',fmtTime(S.time||0)]
+  ];
+  $('stats').innerHTML=rows.map(r=>'<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px"><span style="color:var(--dim)">'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+}
+buildUps();build();buildCtl();buildTabs();renderCos();render();
+})();
+</script>
+</body>
+</html>
