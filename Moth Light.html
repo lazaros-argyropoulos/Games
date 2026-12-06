@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moth Light</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#efeaf7;--fg:#1b1740;--muted:#5d5880;--btn:#1b1740;--btnfg:#f6efd9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07081c;--fg:#ece6ff;--muted:#9a94c4;--btn:#f6efd9;--btnfg:#1b1740;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#07081c;--fg:#ece6ff;--muted:#9a94c4;--btn:#f6efd9;--btnfg:#1b1740;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center}
+.wrap{position:relative;width:min(100%,420px);aspect-ratio:420/640;max-height:100%;touch-action:none;user-select:none}
+canvas{width:100%;height:100%;display:block;border-radius:14px;background:#0b0d2e}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:14px;color:#f6efd9;background:rgba(7,8,28,.78);border-radius:14px}
+.ov[hidden]{display:none}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:44px;margin:0;line-height:1}
+p{margin:0;max-width:30ch;line-height:1.5;color:#c9c3ee}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 28px;background:#f6efd9;color:#1b1740;cursor:pointer}
+button:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
+.big{font-family:Fraunces,Georgia,serif;font-size:56px;line-height:1;color:#ffc94d}
+.pb{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:14px;background:rgba(246,239,217,.18);color:#f6efd9}
+.pb[hidden]{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ghost{background:transparent;color:#f6efd9;box-shadow:inset 0 0 0 2px rgba(246,239,217,.5)}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+<canvas id="c" aria-label="Moth Light game"></canvas>
+<div class="ov" id="start">
+<h1>Moth Light</h1>
+<p>You’re a moth in a dark garden. Drift toward fireflies to keep your glow alive. Spiders hide in the dark and drop on silk.</p>
+<p>Move with your finger, mouse, or arrow keys.</p>
+<button id="go">Start flying</button>
+</div>
+<div class="ov" id="over" hidden>
+<p>Your light went out</p>
+<div class="big" id="fin">0</div>
+<p id="why"></p>
+<p id="best"></p>
+<button id="again">Fly again</button>
+</div>
+<div class="ov" id="pause" hidden>
+<h1>Paused</h1>
+<p id="pscore"></p>
+<div class="row"><button id="resume">Resume</button><button id="restart" class="ghost">Restart</button></div>
+<p>Press P or Esc to resume.</p>
+</div>
+<button class="pb" id="pbtn" aria-label="Pause" hidden>Pause</button>
+</div>
+<script>
+(function(){
+var W=420,H=640,cv=document.getElementById('c'),g=cv.getContext('2d');
+cv.width=W*2;cv.height=H*2;g.scale(2,2);
+var mode='idle',moth,flies,spiders,score,energy,t,spT,flT,best=0,why='';
+try{best=+localStorage.getItem('moth-best')||0}catch(e){}
+var stars=[];for(var i=0;i<60;i++)stars.push([Math.random()*W,Math.random()*H,Math.random()*1.4+.3]);
+var target=null,keys={};
+function rnd(a,b){return a+Math.random()*(b-a)}
+function reset(){moth={x:W/2,y:H*.7,vx:0};flies=[];spiders=[];score=0;energy=100;t=0;spT=2;flT=0;
+for(var i=0;i<3;i++)spawnFly();}
+function spawnFly(){flies.push({x:rnd(30,W-30),y:rnd(90,H-40),ph:rnd(0,6),life:rnd(7,11),age:0});}
+function spawnSpider(){spiders.push({x:rnd(30,W-30),y:0,ty:rnd(150,H-70),st:0,hold:.6,sp:140+score*3,ph:rnd(0,6)});}
+function pt(e){var r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H-(e.pointerType==='touch'?44:0)};}
+var wrap=document.getElementById('wrap');
+wrap.addEventListener('pointermove',pt);wrap.addEventListener('pointerdown',pt);
+addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(k==='p'||k==='escape'){if(!e.repeat)togglePause();return;}keys[k]=1;if(e.key.indexOf('Arrow')===0)e.preventDefault()});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=0});
+var pbtn=document.getElementById('pbtn'),pov=document.getElementById('pause');
+function pause(){if(mode!=='play')return;mode='paused';keys={};document.getElementById('pscore').textContent='Score: '+score;pov.hidden=false;pbtn.hidden=true;}
+function resume(){if(mode!=='paused')return;mode='play';target=null;pov.hidden=true;pbtn.hidden=false;}
+function togglePause(){if(mode==='play')pause();else if(mode==='paused')resume();}
+pbtn.addEventListener('pointerdown',function(e){e.stopPropagation()});
+pbtn.onclick=pause;document.getElementById('resume').onclick=resume;
+document.getElementById('restart').onclick=function(){pov.hidden=true;start();};
+document.addEventListener('visibilitychange',function(){if(document.hidden)pause()});
+function start(){reset();mode='play';document.getElementById('start').hidden=true;document.getElementById('over').hidden=true;pov.hidden=true;pbtn.hidden=false;target=null;}
+function end(reason){mode='over';why=reason;pbtn.hidden=true;
+if(score>best){best=score;try{localStorage.setItem('moth-best',best)}catch(e){}}
+document.getElementById('fin').textContent=score;
+document.getElementById('why').textContent=reason;
+document.getElementById('best').textContent='Best: '+best+(best===score&&score>0?' (new)':'');
+document.getElementById('over').hidden=false;}
+document.getElementById('go').onclick=start;document.getElementById('again').onclick=start;
+function update(dt){
+t+=dt;
+var kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+if(kx||ky){moth.x+=kx*240*dt;moth.y+=ky*240*dt;target=null;}
+else if(target){var k=Math.min(1,dt*6);moth.x+=(target.x-moth.x)*k;moth.y+=(target.y-moth.y)*k;}
+moth.x=Math.max(10,Math.min(W-10,moth.x));moth.y=Math.max(40,Math.min(H-10,moth.y));
+energy-=(5+score*.12)*dt;
+if(energy<=0){energy=0;end('Out of light. Fireflies feed your glow.');return;}
+flT-=dt;if(flies.length<3||flT<=0){if(flies.length<6)spawnFly();flT=1.6;}
+for(var i=flies.length-1;i>=0;i--){var f=flies[i];f.age+=dt;f.ph+=dt;f.x+=Math.sin(f.ph*1.3)*18*dt;f.y+=Math.cos(f.ph*.9)*14*dt;
+if(f.age>f.life){flies.splice(i,1);continue}
+if(Math.hypot(f.x-moth.x,f.y-moth.y)<20){flies.splice(i,1);score++;energy=Math.min(100,energy+20);}}
+spT-=dt;if(spT<=0){spawnSpider();spT=Math.max(.7,2.3-score*.045);}
+for(var j=spiders.length-1;j>=0;j--){var s=spiders[j];s.ph+=dt;
+if(s.st===0){s.y+=s.sp*dt;if(s.y>=s.ty){s.y=s.ty;s.st=1;}}
+else if(s.st===1){s.hold-=dt;if(s.hold<=0)s.st=2;}
+else{s.y-=90*dt;if(s.y<-20){spiders.splice(j,1);continue}}
+var sx=s.x+Math.sin(s.ph*2)*4;
+if(Math.hypot(sx-moth.x,s.y-moth.y)<20){end('A spider caught you in the dark.');return;}}
+}
+function radius(){return 55+energy*1.2;}
+function draw(){
+g.clearRect(0,0,W,H);
+g.fillStyle='#0b0d2e';g.fillRect(0,0,W,H);
+stars.forEach(function(s){g.fillStyle='rgba(200,200,255,.35)';g.fillRect(s[0],s[1],s[2],s[2]);});
+if(mode==='idle'||!moth)return;
+spiders.forEach(function(s){var sx=s.x+Math.sin(s.ph*2)*4;
+g.strokeStyle='#8f84ff';g.lineWidth=1;g.beginPath();g.moveTo(s.x,0);g.lineTo(sx,s.y);g.stroke();
+g.fillStyle='#b7aeff';g.beginPath();g.arc(sx,s.y,9,0,7);g.fill();
+g.strokeStyle='#b7aeff';g.lineWidth=1.5;
+for(var k=-1;k<=1;k+=2)for(var m=0;m<3;m++){g.beginPath();g.moveTo(sx,s.y);g.lineTo(sx+k*(12+m*3),s.y+(m-1)*7);g.stroke();}
+g.fillStyle='#ff6b6b';g.fillRect(sx-4,s.y-2,2,2);g.fillRect(sx+2,s.y-2,2,2);});
+var R=radius(),gr=g.createRadialGradient(moth.x,moth.y,R*.25,moth.x,moth.y,R);
+gr.addColorStop(0,'rgba(7,8,28,0)');gr.addColorStop(1,'rgba(7,8,28,.96)');
+g.fillStyle=gr;g.fillRect(0,0,W,H);
+flies.forEach(function(f){var a=Math.min(1,(f.life-f.age)/1.5)*(.7+.3*Math.sin(f.ph*5));
+g.fillStyle='rgba(255,201,77,'+(.18*a)+')';g.beginPath();g.arc(f.x,f.y,16,0,7);g.fill();
+g.fillStyle='rgba(255,214,110,'+a+')';g.beginPath();g.arc(f.x,f.y,4,0,7);g.fill();});
+var fl=Math.sin(t*22)*.5+.5;
+g.fillStyle='#f2e6c9';
+g.save();g.translate(moth.x,moth.y);
+g.beginPath();g.ellipse(-9,-2,10,5+fl*4,-.5,0,7);g.fill();
+g.beginPath();g.ellipse(9,-2,10,5+fl*4,.5,0,7);g.fill();
+g.fillStyle='#c9b98c';g.beginPath();g.ellipse(0,2,2.6,7,0,0,7);g.fill();
+g.restore();
+g.fillStyle='#f6efd9';g.font='600 26px Fraunces,Georgia,serif';g.textAlign='left';g.fillText(score,16,36);
+g.fillStyle='rgba(246,239,217,.2)';g.fillRect(W-136,22,120,8);
+g.fillStyle=energy<25?'#ff6b6b':'#ffc94d';g.fillRect(W-136,22,120*energy/100,8);
+}
+var last=0;
+function loop(ts){var dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(mode==='play')update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
